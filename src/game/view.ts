@@ -14,7 +14,7 @@ export const FAMILY_COLORS = ['#e9785b', '#f0b53c', '#9a82d1', '#3c9c8c', '#e586
 export const FAMILY_NAMES = ['Coral', 'Honey', 'Lavender', 'Teal', 'Rose', 'Cocoa', 'Slate'];
 
 const MOTHER = 1.0, DUCKLING = 0.64;
-const STEP = 0.2;
+const STEP = 0.11;
 /** The Grab3D duck faces +Z; rotation.y = atan2(dx, dz) points it along a grid direction. */
 const yawFor = (d: Dir) => Math.atan2(DX[d], DY[d]);
 
@@ -305,7 +305,7 @@ export class BoardView {
     return this.tweens.add(dur, (k) => {
       d.group.position.lerpVectors(from, to, k);
       d.group.rotation.y = yaw0 + (yaw1 - yaw0) * Math.min(1, k * 2.2);
-      d.body.position.y = Math.sin(k * Math.PI) * 0.12;
+      d.body.position.y = Math.sin(k * Math.PI) * 0.09;
       d.body.rotation.z = Math.sin(k * Math.PI * 2) * 0.18;
     }, { delay, ease: ease.inOutSine });
   }
@@ -313,9 +313,9 @@ export class BoardView {
   private async animMove(f: number, from: number[], to: number[]): Promise<void> {
     audio.tap(1.1 + f * 0.04);
     const fam = this.ducks[f];
-    const jobs = fam.map((d, i) => this.stepDuck(d, this.cellPos(from[i]), this.cellPos(to[i]), STEP, i * 0.06));
+    const jobs = fam.map((d, i) => this.stepDuck(d, this.cellPos(from[i]), this.cellPos(to[i]), STEP, i * 0.03));
     // patter for the ducklings
-    for (let i = 1; i < fam.length; i++) setTimeout(() => audio.pop(1.6 + i * 0.15), i * 60);
+    for (let i = 1; i < fam.length; i++) setTimeout(() => audio.pop(1.6 + i * 0.15), i * 30);
     await Promise.all(jobs);
     for (const d of fam) d.body.rotation.z = 0;
   }
@@ -332,7 +332,7 @@ export class BoardView {
       return pts;
     });
     const ticks = Math.max(...paths.map((p) => p.length - 1));
-    const tickDur = 0.16;
+    const tickDur = 0.09;
     audio.chirp(1, 3);
     for (let t = 0; t < ticks; t++) {
       const jobs: Promise<void>[] = [];
@@ -349,11 +349,11 @@ export class BoardView {
     await Promise.all(fam.map((d, i) => {
       const p0 = d.group.position.clone();
       const out = new THREE.Vector3(DX[this.puzzle.pondSide], 0, DY[this.puzzle.pondSide]);
-      return this.tweens.add(0.6, (k) => {
+      return this.tweens.add(0.35, (k) => {
         d.group.position.copy(p0).addScaledVector(out, k * 0.6);
         d.body.scale.setScalar(1 - k);
         (d.ring.material as THREE.MeshBasicMaterial).opacity = 0.9 * (1 - k);
-      }, { delay: i * 0.05, ease: ease.inCubic });
+      }, { delay: i * 0.03, ease: ease.inCubic });
     }));
     fam.forEach((d) => (d.group.visible = false));
   }
