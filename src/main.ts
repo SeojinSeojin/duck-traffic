@@ -19,7 +19,7 @@ import { BoardView, FAMILY_COLORS, FAMILY_NAMES } from './game/view';
 // ---------------------------------------------------------------- setup
 const shell = new Shell({ title: 'Duck Traffic', ns: 'duck-traffic' });
 const stage = new Stage(document.getElementById('app')!, {
-  background: '#cfe2b4', pitch: 60, sunColor: '#fff1d6', skyColor: '#f6fbe9', groundColor: '#8faa6c', sunIntensity: 2.0, hemiIntensity: 1.45, shadowSize: 9,
+  background: '#cfe2b4', pitch: 52, sunColor: '#fff1d6', skyColor: '#f6fbe9', groundColor: '#8faa6c', sunIntensity: 2.0, hemiIntensity: 1.45, shadowSize: 9,
 });
 stage.insets.bottom = 78;
 const tweens = new Tweens();
@@ -84,6 +84,7 @@ async function loadLevel(lv: number): Promise<void> {
   const p = await requestPuzzle(lv);
   await view.build(p);
   puzzle = p;
+  stage.setFocus(view.focusBox);
   generating = false;
   startPuzzle();
   void requestPuzzle(lv + 1); // prefetch the next puzzle
@@ -178,6 +179,7 @@ function stars(n: number): string {
 
 function onWin(): void {
   if (!state || !puzzle) return;
+  shell.setHint('');
   audio.win();
   const score = scoreOf(state), st = starsOf(state);
   const best = shell.store.get('best', 0);
@@ -200,6 +202,7 @@ function onWin(): void {
 
 function onLose(): void {
   if (!state || !puzzle) return;
+  shell.setHint('Undo, retry, or skip to a new puzzle.');
   audio.lose();
   const stuck = state.loss === 'stuck';
   const score = scoreOf(state);
@@ -207,7 +210,7 @@ function onLose(): void {
     { label: 'Retry', primary: true, id: 'retry', onClick: () => startPuzzle() },
     { label: 'Skip puzzle', id: 'next', onClick: () => void loadLevel(level + 1) },
   ];
-  if (canUndo(state)) buttons.unshift({ label: `Undo (${state.undoLeft})`, primary: false, id: 'undo-card', onClick: () => doUndo() });
+  if (canUndo(state)) buttons.splice(1, 0, { label: `Undo (${state.undoLeft})`, primary: false, id: 'undo-card', onClick: () => doUndo() });
   setTimeout(() => shell.card(`
     <h2>${stuck ? 'Traffic jam!' : 'Out of moves'}</h2>
     <p>${stuck ? 'No mother duck can waddle anywhere.' : `The ducks got sleepy after ${puzzle!.budget} moves.`}</p>

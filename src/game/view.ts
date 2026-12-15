@@ -13,7 +13,7 @@ import { Rng } from '../engine/rng';
 export const FAMILY_COLORS = ['#e9785b', '#f0b53c', '#9a82d1', '#3c9c8c', '#e586ad', '#8a6a4f', '#5b78b8'];
 export const FAMILY_NAMES = ['Coral', 'Honey', 'Lavender', 'Teal', 'Rose', 'Cocoa', 'Slate'];
 
-const MOTHER = 0.86, DUCKLING = 0.5;
+const MOTHER = 1.0, DUCKLING = 0.64;
 const STEP = 0.2;
 /** The Grab3D duck faces +Z; rotation.y = atan2(dx, dz) points it along a grid direction. */
 const yawFor = (d: Dir) => Math.atan2(DX[d], DY[d]);
@@ -63,9 +63,13 @@ export class BoardView {
     return this.cellPos(cell).add(new THREE.Vector3(DX[d] * k, 0, DY[d] * k));
   }
 
+  /** Board plus a strip of the pond so the exit is always on screen. */
   get focusBox(): THREE.Box3 {
-    const w = 7, h = 7;
-    return new THREE.Box3(new THREE.Vector3(-w / 2 - 0.15, 0, -h / 2 - 0.15), new THREE.Vector3(w / 2 + 0.15, 0.6, h / 2 + 0.15));
+    const w = this.puzzle?.w ?? 7, h = this.puzzle?.h ?? 7;
+    const b = new THREE.Box3(new THREE.Vector3(-w / 2 - 0.15, 0, -h / 2 - 0.15), new THREE.Vector3(w / 2 + 0.15, 0.6, h / 2 + 0.15));
+    const side = this.puzzle?.pondSide ?? 0;
+    if (side === 0) b.min.z -= 1.3; else if (side === 1) b.max.x += 1.3; else if (side === 2) b.max.z += 1.3; else b.min.x -= 1.3;
+    return b;
   }
 
   private buildMeadow(): void {
@@ -102,7 +106,7 @@ export class BoardView {
     const rng = new Rng(p.seed ^ 0x5bd1e995);
 
     // board slab + grass tiles
-    const slab = new THREE.Mesh(new THREE.BoxGeometry(p.w + 0.3, 0.3, p.h + 0.3), mat('#8e7a5c', 1));
+    const slab = new THREE.Mesh(new THREE.BoxGeometry(p.w + 0.24, 0.3, p.h + 0.24), mat('#a08e66', 1));
     slab.position.y = -0.33; slab.receiveShadow = true;
     this.boardGroup.add(slab);
     const tileGeo = new THREE.BoxGeometry(0.96, 0.24, 0.96);
@@ -116,7 +120,7 @@ export class BoardView {
       this.boardGroup.add(t);
     }
     // the pond: water cells on the board plus open water outside the edge
-    const water = new THREE.MeshStandardMaterial({ color: '#86bfdc', roughness: 0.35, metalness: 0, transparent: true, opacity: 0.95 });
+    const water = new THREE.MeshStandardMaterial({ color: '#4f9bcc', roughness: 0.4, metalness: 0 });
     this.waterMats.push(water);
     const pondCenter = p.pond.reduce((a, c) => a.add(this.cellPos(c)), new THREE.Vector3()).divideScalar(p.pond.length);
     const along = p.pondSide === 0 ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 0, 1);
@@ -183,13 +187,14 @@ export class BoardView {
       for (let i = 0; i < p.families[f].length; i++) {
         const size = i === 0 ? MOTHER : DUCKLING;
         const model = await modelInstance(assetUrl('cute-duck.glb'), size);
+        if (i > 0) model.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh && m.name.includes('body')) m.material = ducklingMaterial(m.material as THREE.MeshStandardMaterial); });
         const group = new THREE.Group();
         const body = new THREE.Group();
         body.add(model);
         // family collar: a soft coloured scarf ring around the neck
-        const collar = new THREE.Mesh(new THREE.TorusGeometry(size * 0.2, size * 0.055, 8, 20), mat(FAMILY_COLORS[f], 0.7));
-        collar.rotation.x = Math.PI / 2;
-        collar.position.set(0, size * 0.52, size * 0.05);
+        const collar = new THREE.Mesh(new THREE.TorusGeometry(size * 0.13, size * 0.04, 8, 20), mat(FAMILY_COLORS[f], 0.7));
+        collar.rotation.x = Math.PI / 2 - 0.35;
+        collar.position.set(0, size * 0.5, size * 0.22);
         collar.castShadow = true;
         body.add(collar);
         const ring = new THREE.Mesh(new THREE.RingGeometry(size * 0.36, size * 0.5, 32), new THREE.MeshBasicMaterial({ color: FAMILY_COLORS[f], transparent: true, opacity: 0.9 }));
@@ -197,7 +202,7 @@ export class BoardView {
         group.add(body, ring);
         if (i === 0) {
           const badge = makeBadge(String(f + 1), FAMILY_COLORS[f]);
-          badge.position.set(0, size + 0.22, 0);
+          badge.position.set(0, size * 0.95, -0.05);
           group.add(badge); badges.push(badge);
         }
         this.duckGroup.add(group);
@@ -259,7 +264,7 @@ export class BoardView {
     for (const a of this.arrows) this.root.remove(a);
     this.arrows = [];
     this.selRing.visible = f >= 0;
-    this.badges.forEach((b, i) => b.scale.setScalar(i === f ? 0.62 : 0.46));
+    this.badges.forEach((b, i) => (b.visible = i !== f));
     if (f < 0) return;
     const head = s.chains[f][0];
     this.selRing.position.copy(this.cellPos(head, 0.02));
@@ -398,8 +403,15 @@ export class BoardView {
       if (k >= 1) { this.root.remove(r.mesh); r.mesh.geometry.dispose(); (r.mesh.material as THREE.Material).dispose(); return false; }
       return true;
     });
-    for (const m of this.waterMats) m.color.setHSL(0.55, 0.45, 0.69 + Math.sin(time * 0.8) * 0.012);
+    for (const m of this.waterMats) m.color.setHSL(0.565, 0.55, 0.44 + Math.sin(time * 0.8) * 0.015);
   }
+}
+
+let ducklingMat: THREE.MeshStandardMaterial | null = null;
+/** Ducklings share the mallard texture, warmed to a fluffy yellow so they read as babies. */
+function ducklingMaterial(src: THREE.MeshStandardMaterial): THREE.MeshStandardMaterial {
+  if (!ducklingMat) { ducklingMat = src.clone(); ducklingMat.color.set('#ffe07a'); }
+  return ducklingMat;
 }
 
 /** Numbered family badge (keyboard 1–7) drawn on a canvas sprite. */
@@ -413,7 +425,7 @@ function makeBadge(text: string, color: string): THREE.Sprite {
   g.fillText(text, 64, 69);
   const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false }));
-  s.scale.setScalar(0.46);
+  s.scale.setScalar(0.36);
   s.renderOrder = 10;
   return s;
 }

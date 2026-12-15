@@ -27,12 +27,13 @@ export async function play({ page, base, shot, check, state, mobile }) {
     if (mobile) await page.touchscreen.tap(p.x, p.y); else await page.mouse.click(p.x, p.y);
   };
   const target = (s, f, d) => { const c = s.chains[f][0], w = s.w; const x = (c % w) + DX[d], y = Math.floor(c / w) + DY[d]; return y * w + x; };
-  const doMove = async (f, d) => {
+  const doMove = async (f, d, midShot) => {
     let s = await state();
     if (s.selected !== f) { await tapCell(s.chains[f][0]); await page.waitForTimeout(60); s = await state(); }
     if (s.selected !== f) return false;
     const before = s.movesUsed;
     await tapCell(target(s, f, d));
+    if (midShot) { await page.waitForTimeout(midShot.ms); await shot(midShot.label); }
     await idle();
     return (await state()).movesUsed === before + 1;
   };
@@ -96,9 +97,12 @@ export async function play({ page, base, shot, check, state, mobile }) {
 
   // --- replay the solver's optimal solution through real taps
   const sol = s.solution;
-  let ok = true;
+  let ok = true, exitShot = false;
   for (let i = 0; i < sol.length; i++) {
-    const moved = await doMove(sol[i].f, sol[i].d);
+    const pre = await state();
+    const exiting = pre.pond.includes(target(pre, sol[i].f, sol[i].d));
+    const moved = await doMove(sol[i].f, sol[i].d, exiting && !exitShot ? { ms: 420, label: '04b-splash' } : null);
+    if (exiting) exitShot = true;
     if (!moved) { ok = false; check(`solution move ${i} applied`, false, JSON.stringify(sol[i])); break; }
     if (i === Math.floor(sol.length / 2)) await shot('04-midgame');
   }

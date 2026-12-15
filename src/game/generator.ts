@@ -41,8 +41,9 @@ export function candidate(rng: Rng, level: number): Omit<Puzzle, 'optimal' | 'bu
   const prm = paramsFor(level);
   const n = W * H;
   const used = new Uint8Array(n);
-  // Pond on the north, east or west edge, 2–3 cells wide.
-  const side = rng.pick([0, 0, 1, 3] as Dir[]);
+  // Pond on the north edge, 2–3 cells wide, at a seeded position.
+  // The pond always sits on the far (north) edge so portrait phones keep a tall, readable board.
+  const side = 0 as Dir;
   const width = 2 + rng.int(2);
   const start = 1 + rng.int((side === 0 ? W : H) - width - 1);
   const pond: number[] = [];
