@@ -1,0 +1,30 @@
+/* Duck Traffic palette: muted grass greens, cream and soft pond blue. */
+:root {
+  --bg: #cfe2b4;
+  --ink: #3f4a32;
+  --ink-soft: #66705a;
+  --card: #fffbef;
+  --accent: #4f9cc0;
+  --accent-ink: #fffdf6;
+  --chip: rgba(255, 251, 239, 0.9);
+  --shadow: 0 6px 18px rgba(52, 70, 40, 0.2);
+}
+.overlay { background: rgba(48, 66, 40, 0.3); }
+.btn { background: #ece6cf; box-shadow: 0 3px 0 rgba(52, 70, 40, 0.18); }
+.stat.low .value { color: #c8553d; }
+.dock { position: absolute; left: max(12px, env(safe-area-inset-left)); bottom: max(12px, env(safe-area-inset-bottom)); pointer-events: none; }
+.dock .btn { pointer-events: auto; }
+.btn.undo { display: flex; align-items: center; gap: 6px; padding: 8px 14px; min-height: 48px; background: var(--chip); box-shadow: var(--shadow); font-size: 17px; }
+.btn.undo svg { width: 22px; height: 22px; }
+.btn.undo b { background: var(--accent); color: var(--accent-ink); border-radius: 10px; min-width: 22px; padding: 0 6px; font-size: 14px; line-height: 22px; }
+.btn.undo:disabled { opacity: 0.5; cursor: default; }
+.hint { left: auto; right: max(12px, env(safe-area-inset-right)); transform: none; max-width: min(520px, calc(100vw - 160px)); font-size: 15px; text-align: left; }
+.stars { font-size: 40px; letter-spacing: 6px; line-height: 1; margin: 6px 0 2px; }
+.stars span { color: #ddd5bd; }
+.stars span.on { color: #f0b53c; text-shadow: 0 2px 0 rgba(160, 110, 20, 0.25); }
+.card .seed { font-size: 13px; opacity: 0.75; }
+.card.lost h2 { color: #8a5a3c; }
+@media (max-width: 620px) {
+  .hint { font-size: 13.5px; padding: 6px 12px; max-width: calc(100vw - 150px); }
+  .btn.undo { font-size: 15px; padding: 6px 12px; }
+}
