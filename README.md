@@ -1,5 +1,14 @@
 # Duck Traffic
 
+<!-- play -->
+**▶ Play in your browser: [https://seojinseojin.github.io/duck-traffic/](https://seojinseojin.github.io/duck-traffic/)** (desktop or phone)
+
+<p>
+  <img src="docs/screenshots/desktop-04-midgame.png" alt="Desktop gameplay" width="620">
+  <img src="docs/screenshots/mobile-03-selected.png" alt="Phone gameplay" width="200">
+</p>
+
+
 Untangle waddling duck families and guide them to the pond. A short, turn-based cozy puzzle for
 desktop and phones (Vite + TypeScript + Three.js, no backend).
 
